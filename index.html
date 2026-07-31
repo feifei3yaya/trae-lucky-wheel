@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="TRAE 用户福利 · 转动幸运，赢取 TRAE 限定周边">
+  <title>TRAE 限定周边抽奖 · 用户福利</title>
+
+  <style id="theme-vars">
+:root {
+  /* TRAE 品牌荧光绿 */
+  --primary: #32F08C;
+  --primary-hover: #2BE07E;
+  --primary-active: #22CC6E;
+  --primary-subtle: rgba(50, 240, 140, 0.1);
+  --primary-glow: rgba(50, 240, 140, 0.25);
+
+  /* 黑色背景 */
+  --bg-base: #0A0A0A;
+  --bg-surface: #141414;
+  --bg-surface-hover: #1C1C1C;
+  --bg-elevated: #1A1A1A;
+
+  /* 文字 */
+  --text-primary: #FFFFFF;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+  --text-brand: #32F08C;
+  --text-inverse: #0A0A0A;
+
+  /* 边框 */
+  --border-default: #262626;
+  --border-subtle: #1F1F1F;
+  --border-strong: #404040;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+  --shadow-modal: 0 16px 48px rgba(0,0,0,0.7);
+  --shadow-glow: 0 0 20px rgba(50, 240, 140, 0.15);
+
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+}
+  </style>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#32F08C',
+            'surface': '#141414',
+            'surface-hover': '#1C1C1C',
+          },
+          fontFamily: {
+            sans: ['"PingFang SC"', '"HarmonyOS Sans SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+            display: ['"Sora"', '"PingFang SC"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css?v=19">
+
+  <!-- Three.js import map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="font-sans bg-[#0A0A0A] text-[#F5F5F5] antialiased overflow-hidden">
+
+  <!-- TRAE 官网首页背景特效复刻：WebGL 流体噪声 + 像素化方块 -->
+  <canvas id="bg-dots" class="fixed inset-0 pointer-events-none z-0"></canvas>
+  <!-- 上下渐变遮罩，两屏共用，轻微暗角 -->
+  <div id="bg-dots-overlay" class="fixed inset-0 pointer-events-none z-0" style="background: radial-gradient(ellipse at center, transparent 0%, rgba(8,8,8,0.22) 60%, rgba(5,5,5,0.55) 100%);"></div>
+
+  <!-- 顶部导航：全局固定 -->
+  <nav class="fixed top-0 left-0 right-0 z-50" data-animate="nav">
+    <div class="nav-glass absolute inset-0"></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <a href="#" class="group flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg px-1 -ml-1">
+        <img src="images/traelogo.png" alt="TRAE" class="h-[22px] w-auto">
+        <span class="font-display text-[15px] font-extrabold tracking-tight text-white leading-none">TRAE</span>
+        <span class="text-[13px] text-[#9CA3AF] leading-none ml-px">×肥肥3鸭鸭</span>
+      </a>
+
+      <div class="flex items-center gap-3">
+        <!-- 剩余次数 -->
+        <div class="spin-counter flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-primary/30 bg-primary/8">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+          <span class="text-[#9CA3AF]">剩余</span>
+          <span id="spin-count" class="font-bold tabular-nums text-primary text-base leading-none">100</span>
+          <span class="text-[#9CA3AF]">次</span>
+        </div>
+
+        <button id="records-btn" class="hidden sm:inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs sm:text-sm text-[#9CA3AF] hover:text-white border border-[#2A2A2A] hover:border-[#404040] hover:bg-[#181818]/70 transition-all">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          中奖记录
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 分页指示器：右侧小圆点 -->
+  <div class="page-indicator fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-3" id="page-indicator">
+    <button class="page-dot active" data-page="0" aria-label="第一页"></button>
+    <button class="page-dot" data-page="1" aria-label="第二页"></button>
+  </div>
+
+  <!-- 主内容：两屏滚动容器 -->
+  <main id="pages-container" class="relative z-10 h-screen overflow-y-auto snap-y snap-mandatory scroll-smooth">
+
+    <!-- ====== 第一屏：Hero + 转盘 ====== -->
+    <section class="snap-start h-screen w-full flex flex-col items-center px-4 sm:px-6 pt-16 pb-8 relative overflow-hidden" data-page="0">
+      <div class="w-full max-w-3xl flex flex-col items-center justify-center flex-1 gap-3 sm:gap-5 min-h-0">
+        <!-- Hero -->
+        <header class="text-center shrink-0" data-animate="hero">
+          <h1 class="font-display text-[clamp(1.5rem,4.5vw,2.75rem)] font-extrabold tracking-[-0.04em] leading-[1.1] text-white mb-2 sm:mb-3">
+            转动转盘<br><span class="text-primary text-glow">赢取限定周边</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-[#9CA3AF] max-w-sm mx-auto leading-relaxed mb-2 sm:mb-3">
+            每人 <span class="text-primary font-bold">100</span> 次机会，越抽越幸运
+          </p>
+
+          <!-- 幸运值进度条（心理学核心：给用户"进度感"和"越抽越接近"的错觉） -->
+          <div class="max-w-[260px] sm:max-w-xs mx-auto">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px] mb-1">
+              <span class="text-[#6B7280] flex items-center gap-1">
+                <span class="inline-flex w-3 h-3 rounded-full bg-primary/20 items-center justify-center"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></span> 幸运值
+              </span>
+              <span class="text-primary font-bold tabular-nums" id="lucky-value-text">0%</span>
+            </div>
+            <div class="h-1.5 sm:h-2 bg-[#1A1A1A] rounded-full overflow-hidden relative">
+              <div id="lucky-bar" class="h-full bg-gradient-to-r from-primary/60 to-primary rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+              <div id="lucky-glow" class="absolute top-0 right-0 h-full w-4 bg-white/30 blur-sm opacity-0 transition-opacity"></div>
+            </div>
+            <p class="text-[9px] sm:text-[10px] text-[#6B7280] mt-1" id="lucky-hint">每次抽奖幸运值+1~3，满值必中大奖！</p>
+          </div>
+        </header>
+
+        <!-- 中奖滚动弹幕（社会认同：制造"很多人中奖"的氛围） -->
+        <div class="w-full max-w-md h-6 sm:h-7 overflow-hidden relative shrink-0" data-animate="hero" style="transition-delay: 200ms">
+          <div id="winner-marquee" class="absolute w-full">
+            <div class="winner-item flex items-center justify-center gap-2 text-[11px] sm:text-xs text-[#9CA3AF]">
+              <span class="inline-flex w-4 sm:w-5 h-4 sm:h-5 rounded-full bg-primary/15 items-center justify-center text-[9px] sm:text-[10px] font-bold text-primary">WIN</span>
+              <span>刚刚 <span class="text-primary font-medium">用***户</span> 抽中了 <span class="text-white">TRAE 马克杯</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 转盘舞台 -->
+        <div class="flex flex-col items-center shrink min-h-0 justify-center" data-animate="wheel">
+          <div id="wheel-container" class="relative wheel-container wheel-stage shrink-0 aspect-square w-[clamp(220px,55vw,360px)] sm:w-[clamp(260px,42vw,380px)]">
+            <div class="absolute inset-0 rounded-full wheel-glow"></div>
+            <div class="pointer absolute -top-2 sm:-top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+              <svg width="32" height="40" viewBox="0 0 32 40" fill="none" class="sm:w-[38px] sm:h-[46px]">
+                <!-- 外层发光 -->
+                <path d="M16 40L2 14C2 7.16 7.16 2 16 2C24.84 2 30 7.16 30 14L16 40Z" fill="rgba(50,240,140,0.3)" filter="blur(6px)"/>
+                <!-- 主体白色 -->
+                <path d="M16 38L3 14C3 8 8 3 16 3C24 3 29 8 29 14L16 38Z" fill="#FFFFFF"/>
+                <!-- 荧光绿内描边 -->
+                <path d="M16 38L3 14C3 8 8 3 16 3C24 3 29 8 29 14L16 38Z" stroke="#32F08C" stroke-width="1.5" stroke-opacity="0.6"/>
+                <!-- 中心高光 -->
+                <path d="M16 8L10 16" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <canvas id="wheel-canvas" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full wheel-canvas block" style="width: calc(100% - 6px); height: calc(100% - 6px);"></canvas>
+            <button id="spin-btn" class="spin-btn absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[4.5rem] h-[4.5rem] sm:w-[5.5rem] sm:h-[5.5rem] rounded-full flex flex-col items-center justify-center cursor-pointer">
+              <span class="font-display text-[1.3rem] sm:text-[1.5rem] font-extrabold tracking-wider leading-none text-[#0A0A0A] relative z-10">GO</span>
+              <span class="text-[9px] sm:text-[10px] text-[#0A0A0A]/70 font-bold tracking-[0.25em] mt-0.5 sm:mt-1 relative z-10">抽奖</span>
+            </button>
+          </div>
+          <!-- 鼓励文案区域（每次抽奖后更新，持续激励用户） -->
+          <div class="mt-3 sm:mt-4 text-center shrink-0">
+            <p class="text-xs sm:text-sm text-primary/90 font-medium" id="encourage-text">点击中央 GO 按钮开始抽奖！</p>
+            <p class="text-[10px] sm:text-[11px] text-[#6B7280] mt-0.5 sm:mt-1" id="spin-counter-text">已抽 0 次，大奖等你来拿</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 向下滚动提示 -->
+      <div class="scroll-hint absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-[#6B7280] animate-bounce-slow cursor-pointer shrink-0" id="scroll-down-hint">
+        <span class="text-[8px] sm:text-[9px] tracking-[0.3em] font-medium uppercase">Scroll</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sm:w-[14px] sm:h-[14px]">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ====== 第二屏：奖品池 + 规则 + 页脚 ====== -->
+    <section class="snap-start h-screen w-full flex flex-col items-center justify-center px-4 sm:px-6 py-6 relative" data-page="1">
+      <div class="w-full max-w-xl flex flex-col gap-3 sm:gap-3.5 -translate-y-4 sm:-translate-y-8">
+        <!-- 奖品池 -->
+        <section class="section-card" data-animate="prizes">
+          <div class="flex items-center justify-between mb-2.5 sm:mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-1 h-4 rounded-full bg-primary"></div>
+              <h2 class="font-display text-base sm:text-lg font-bold tracking-tight text-white">奖品池</h2>
+            </div>
+            <span class="text-xs text-[#6B7280]">共 <span class="text-primary font-bold">2</span> 种实物</span>
+          </div>
+          <div id="prize-pool" class="prize-list compact"></div>
+        </section>
+
+        <!-- 活动规则 -->
+        <section class="section-card" data-animate="rules">
+          <button id="rules-toggle" class="w-full flex items-center justify-between text-left group py-0.5">
+            <div class="flex items-center gap-2">
+              <div class="w-1 h-4 rounded-full bg-primary/50"></div>
+              <span class="font-display text-sm font-bold text-white">活动规则</span>
+            </div>
+            <span class="flex items-center gap-1.5 text-xs text-[#6B7280] group-hover:text-primary transition-colors">
+              展开
+              <svg id="rules-icon" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </span>
+          </button>
+          <div id="rules-panel" class="hidden mt-3 text-xs sm:text-sm text-[#9CA3AF] leading-relaxed space-y-2 pl-3 border-l border-[#2A2A2A]">
+            <p>• 每位用户共有 <span class="text-primary font-medium">100 次</span>抽奖机会，先到先得。</p>
+            <p>• <span class="text-primary">幸运值系统</span>：每次抽奖幸运值+1~3，满值可提升中奖概率！</p>
+            <p>• 中奖实物奖品将在 7 个工作日内寄出。</p>
+            <p>• 奖品数量有限：马克杯 ×2、电脑包 ×1。</p>
+            <p>• 连续抽奖可触发<span class="text-primary">"手热模式"</span>，好运连连！</p>
+            <p>• <span class="text-white font-medium">肥肥3鸭鸭</span> 保留本次活动最终解释权。</p>
+          </div>
+        </section>
+
+        <!-- 页脚 -->
+        <footer class="text-center py-2" data-animate="footer">
+          <div class="inline-flex items-center gap-2 mb-1.5 text-[11px] text-[#6B7280]">
+            <span>主办方：<span class="text-white font-medium">肥肥3鸭鸭</span></span>
+            <span class="w-1 h-1 rounded-full bg-[#333]"></span>
+            <span>技术支持：<span class="text-primary font-bold">TRAE</span></span>
+          </div>
+          <p class="text-[11px] text-[#4B5563]" style="text-shadow: 0 0 8px rgba(0,0,0,0.95);">© 2026 肥肥3鸭鸭 · 本活动最终解释权归主办方所有</p>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 结果弹窗 -->
+  <div id="result-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/85 backdrop-blur-md modal-backdrop"></div>
+    <div class="relative w-full max-w-sm rounded-2xl p-7 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.8)] text-center result-modal-content border border-[#2A2A2A] overflow-hidden">
+      <!-- 顶部荧光 accent -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent rounded-full shadow-[0_0_12px_rgba(50,240,140,0.4)]"></div>
+
+      <!-- 弹窗背景渐变 -->
+      <div class="absolute inset-0 bg-gradient-to-b from-[#1A1A1A] via-[#141414] to-[#0F0F0F]"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(50,240,140,0.08),transparent_60%)]"></div>
+
+      <button id="close-modal-x" class="modal-item absolute top-4 right-4 z-10 w-8 h-8 flex items-center justify-center rounded-full text-[#6B7280] hover:bg-[#262626] hover:text-white transition-colors" aria-label="关闭">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+
+      <!-- 结果标签 -->
+      <div id="result-badge" class="modal-item relative z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase mb-4 bg-[#1C1C1C] text-[#6B7280] border border-[#2A2A2A]">
+        <span id="result-badge-dot" class="w-1.5 h-1.5 rounded-full bg-[#6B7280]"></span>
+        <span id="result-badge-text">结果</span>
+      </div>
+
+      <!-- 图标区域 -->
+      <div class="modal-item relative z-10 w-24 h-24 mx-auto mb-5 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-primary/5 blur-2xl" id="result-icon-glow"></div>
+        <div id="result-icon" class="relative w-20 h-20 flex items-center justify-center"></div>
+      </div>
+
+      <h2 class="modal-item relative z-10 font-display text-2xl font-bold mb-1.5 text-white" id="result-title">很遗憾</h2>
+      <p class="modal-item relative z-10 text-lg font-bold mb-2" id="result-prize-text">擦肩而过</p>
+      <p class="modal-item relative z-10 text-sm text-[#9CA3AF] mb-5 leading-relaxed px-2" id="result-desc">指针从大奖旁边滑过，运气正在路上</p>
+
+      <!-- 幸运值提示 -->
+      <div id="lucky-bonus" class="modal-item relative z-10 mb-5 py-3 px-4 rounded-xl border border-primary/15 bg-primary/[0.06]">
+        <p class="text-xs text-primary flex items-center justify-center gap-1.5">
+          <svg id="lucky-bonus-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+          </svg>
+          <span id="lucky-bonus-text">幸运值 +2！继续抽奖提升中奖概率</span>
+        </p>
+      </div>
+
+      <!-- 中奖信息收集表单（仅中奖时显示） -->
+      <div id="win-form" class="modal-item relative z-10 hidden mb-5 text-left">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-[#9CA3AF] mb-1.5 ml-1">收货姓名</label>
+            <input type="text" id="win-name" placeholder="请输入真实姓名" class="w-full px-4 py-3 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] text-white text-sm placeholder:text-[#6B7280] focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all">
+          </div>
+          <div>
+            <label class="block text-xs text-[#9CA3AF] mb-1.5 ml-1">手机号码</label>
+            <input type="tel" id="win-phone" placeholder="请输入11位手机号" maxlength="11" class="w-full px-4 py-3 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] text-white text-sm placeholder:text-[#6B7280] focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all">
+          </div>
+          <div>
+            <label class="block text-xs text-[#9CA3AF] mb-1.5 ml-1">详细地址</label>
+            <textarea id="win-address" rows="2" placeholder="请输入省市区及详细街道地址" class="w-full px-4 py-3 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] text-white text-sm placeholder:text-[#6B7280] focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all resize-none"></textarea>
+          </div>
+        </div>
+        <div class="mt-4 p-3 rounded-xl bg-[#1A1A1A]/80 border border-[#2A2A2A]">
+          <p class="text-xs text-[#9CA3AF] flex items-start gap-2">
+            <svg class="w-4 h-4 text-primary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>
+              <span class="text-primary font-medium">邮费到付说明：</span>
+              奖品寄送采用<span class="text-white font-medium">顺丰到付</span>方式，请您收到快递时向快递员支付运费。填写信息即视为同意该配送方式。
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-item relative z-10 space-y-3">
+        <button id="spin-again-btn" class="w-full py-3.5 rounded-xl bg-primary text-[#0A0A0A] font-bold text-base hover:bg-[#2BE07E] transition-all active:scale-[0.98] shadow-[0_0_24px_rgba(50,240,140,0.25)]">
+          再抽一次（<span id="remaining-spins">99</span>次机会）
+        </button>
+        <button id="close-modal" class="w-full py-2.5 rounded-xl text-[#9CA3AF] hover:text-white text-sm transition-colors hover:bg-[#1C1C1C]">
+          稍后再抽
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中奖记录弹窗 -->
+  <div id="records-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm modal-backdrop"></div>
+    <div class="relative w-full max-w-md bg-[#141414] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.7)] overflow-hidden result-modal-content border border-[#262626]">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-[#1F1F1F]">
+        <h2 class="font-display text-base font-bold text-white">中奖记录</h2>
+        <button id="close-records-x" class="w-8 h-8 flex items-center justify-center rounded-full text-[#6B7280] hover:bg-[#1C1C1C] hover:text-white transition-colors" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="max-h-[60vh] overflow-y-auto p-6" id="records-content">
+        <div class="text-center text-sm text-[#6B7280] py-8">暂无中奖记录</div>
+      </div>
+      <div class="px-6 py-4 border-t border-[#1F1F1F] flex justify-between items-center">
+        <button id="clear-records" class="text-xs text-[#6B7280] hover:text-[#EF4444] transition-colors">清空记录</button>
+        <button id="close-records" class="px-5 py-2 rounded bg-primary text-[#0A0A0A] text-xs font-bold hover:bg-[#2BE07E] transition-colors">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 撒花容器 -->
+  <div id="confetti-container" class="pointer-events-none fixed inset-0 z-[99] overflow-hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-lg bg-[#141414] text-white text-sm shadow-lg border border-[#262626]"></div>
+
+  <!-- 隐藏按钮占位 -->
+  <button id="share-btn" class="hidden"></button>
+  <button id="audio-toggle" class="hidden"></button>
+
+  <!-- API 基址：与页面同源部署时保持空字符串 -->
+  <script>window.API_BASE = '';</script>
+
+  <!-- 脚本 -->
+  <script src="js/config.js?v=58"></script>
+  <script src="js/storage.js?v=58"></script>
+  <script src="js/audio.js?v=58"></script>
+  <script src="js/wheel.js?v=58"></script>
+  <script src="js/ui.js?v=59"></script>
+  <script type="module" src="js/bg-dots.js?v=58"></script>
+</body>
+</html>
